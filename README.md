@@ -1,15 +1,24 @@
 # Память
 
+[![CI](https://github.com/dide0x0/pamyat/actions/workflows/ci.yml/badge.svg)](https://github.com/dide0x0/pamyat/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dide0x0/pamyat?color=2dd4bf)](https://github.com/dide0x0/pamyat/releases)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+![Память — search your WhatsApp and Telegram chats locally](docs/assets/banner.svg)
+
 > **Search years of WhatsApp and Telegram chats in natural language — without your data leaving your device.**
 
 **Память** (Russian for "memory") is a fully local command-line tool. It imports chat exports from WhatsApp and Telegram, builds a hybrid index (keywords + semantic) inside one SQLite file, and answers your questions in natural language. No account, no API, no keys, and no connection outside your device.
 
 ```bash
-pip install pamyat
+pip install https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.1.0-py3-none-any.whl
 pamyat demo
 ```
 
 `pamyat demo` builds a sample database in seconds and answers a first question — with no setup.
+
+![pamyat demo terminal output](docs/assets/demo.svg)
 
 ---
 
@@ -39,15 +48,24 @@ pamyat demo
 
 ### 1. Install
 
+The package is on the GitHub releases page. Install the latest wheel:
+
 ```bash
 # Core (light)
-pip install pamyat
+pip install https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.1.0-py3-none-any.whl
 
 # Real semantic search + sqlite-vec
-pip install "pamyat[semantic]"
+pip install "pamyat[semantic] @ https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.1.0-py3-none-any.whl"
 ```
 
-Requires Python 3.11 or newer. The core depends only on `typer`, `rich`, and `httpx`.
+Or install straight from source:
+
+```bash
+git clone https://github.com/dide0x0/pamyat.git
+pip install "./pamyat[semantic]"
+```
+
+Requires Python 3.11 or newer. The core depends only on `typer`, `rich`, and `httpx`. A PyPI release is planned; once it is out, `pip install pamyat` will be enough.
 
 ### 2. Try it in 30 seconds
 
@@ -258,7 +276,11 @@ pamyat/
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md). There are good first issues, such as adding a Discord importer or improving Arabic matching.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md).
+Look for the open [good first issues](https://github.com/dide0x0/pamyat/labels/good%20first%20issue), such as adding a Discord importer or improving Arabic matching.
+
+Questions and ideas are welcome in [Discussions](https://github.com/dide0x0/pamyat/discussions).
+For common questions, see the [FAQ](docs/faq.md).
 
 ## License
 

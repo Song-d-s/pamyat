@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/dide0x0/pamyat/discussions
+    about: Ask a question or share how you use Память.
+  - name: Security issue
+    url: https://github.com/dide0x0/pamyat/security/policy
+    about: Please report security problems privately.

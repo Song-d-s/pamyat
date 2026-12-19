@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work as expected
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not attach real chats or your database file.
+        Use `pamyat demo` or a made-up sample instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+      placeholder: I ran `pamyat search ...` and got ...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. pamyat import sample.txt
+        2. pamyat embed
+        3. pamyat search "..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pamyat version
+      description: Output of `pamyat --version`
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS
+      description: Output of `python --version` and your operating system
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `pamyat doctor`
+      description: Copy the output here. It contains no chat text.
+      render: text
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Import
+        - Search
+        - Summaries / tasks
+        - Installation
+        - Other
+    validations:
+      required: true
