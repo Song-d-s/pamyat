@@ -1,0 +1,86 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pamyat"
+version = "0.1.0"
+description = "Память — local-first search and summaries for WhatsApp and Telegram chats"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Память contributors" }]
+keywords = [
+    "local-first",
+    "privacy",
+    "arabic-nlp",
+    "whatsapp",
+    "telegram",
+    "semantic-search",
+    "sqlite-vec",
+    "ollama",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Arabic",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Chat",
+    "Topic :: Text Processing :: Indexing",
+]
+dependencies = [
+    "typer>=0.12",
+    "rich>=13.0",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+semantic = [
+    "fastembed>=0.4",
+    "sqlite-vec>=0.1.6",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+all = [
+    "fastembed>=0.4",
+    "sqlite-vec>=0.1.6",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+pamyat = "pamyat.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/dide0x0/pamyat"
+Issues = "https://github.com/dide0x0/pamyat/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pamyat = ["index/schema.sql", "data/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
