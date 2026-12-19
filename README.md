@@ -8,6 +8,8 @@
 ![Память — search your WhatsApp and Telegram chats locally](docs/assets/banner.svg)
 
 > **Search years of WhatsApp and Telegram chats in natural language — without your data leaving your device.**
+>
+> Website: [pamyat-s3vn8c.freebuff.site](https://pamyat-s3vn8c.freebuff.site)
 
 **Память** (Russian for "memory") is a fully local command-line tool. It imports chat exports from WhatsApp and Telegram, builds a hybrid index (keywords + semantic) inside one SQLite file, and answers your questions in natural language. No account, no API, no keys, and no connection outside your device.
 
