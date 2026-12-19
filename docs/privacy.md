@@ -1,41 +1,41 @@
-# الخصوصية
+# Privacy
 
-**الخصوصية هنا فعل، لا شعار.**
+**Privacy here is an action, not a slogan.**
 
-## ما يحدث لبياناتك
+## What happens to your data
 
-- كل المحادثات تُقرأ محلياً من الملفات التي تصدّرها بنفسك.
-- الفهرس كله في ملف SQLite واحد: `~/.pamyat/pamyat.db` (أو ما تحدده عبر `--db` / `PAMYAT_DB`).
-- لا حسابات، لا قياسات استخدام، لا إعلانات، لا خادم للمشروع.
+- All chats are read locally from files you export yourself.
+- The whole index is in one SQLite file: `~/.pamyat/pamyat.db` (or what you set through `--db` / `PAMYAT_DB`).
+- No accounts, no usage tracking, no ads, and no server for the project.
 
-## الشبكة
+## Network
 
-| العملية | اتصال شبكي |
+| Operation | Network connection |
 |---|---|
-| `import` | لا شيء |
-| `search --mode fts` | لا شيء |
-| `search` مع `PAMYAT_EMBED_BACKEND=hash` | لا شيء |
-| `embed` مع `fastembed` | تنزيل النموذج مرة واحدة فقط ثم لا شيء |
-| `summarize` / `tasks` | `localhost` فقط عبر Ollama |
-| `demo` | لا شيء |
+| `import` | None |
+| `search --mode fts` | None |
+| `search` with `PAMYAT_EMBED_BACKEND=hash` | None |
+| `embed` with `fastembed` | Model download once, then none |
+| `summarize` / `tasks` | `localhost` only through Ollama |
+| `demo` | None |
 
-- عناوين Ollama مسموحة فقط إذا كانت `localhost` أو `127.0.0.1` أو `::1`. أي عنوان آخر يرفضه `ensure_local_url` قبل إرسال أي طلب.
-- `pamyat doctor` يفحص `localhost` فقط، ولا يرسل محادثات.
-- إن أردت منع أي اتصال تماماً، ثبّت الحزمة دون `[semantic]` واستخدم `PAMYAT_EMBED_BACKEND=hash`. البحث بالكلمات يبقى كاملاً.
+- Ollama addresses are allowed only if they are `localhost`, `127.0.0.1`, or `::1`. Any other address is refused by `ensure_local_url` before any request is sent.
+- `pamyat doctor` checks `localhost` only, and sends no chats.
+- To block any connection, install the package without `[semantic]` and use `PAMYAT_EMBED_BACKEND=hash`. Keyword search stays fully available.
 
-## ما لا تفعله الأداة
+## What the tool does not do
 
-- لا تفتح قاعدة بيانات واتساب المحلية ولا تقرأ رسائلك مباشرة من التطبيق.
-- لا ترفع أي شيء إلى GitHub أو PyPI أو أي API.
-- لا تكتب سجلات تحتوي نصوص محادثات.
+- It does not open WhatsApp's local database or read your messages directly from the app.
+- It does not upload anything to GitHub, PyPI, or any API.
+- It does not write logs that contain chat text.
 
-## نصائح
+## Tips
 
-- لا تشارك ملف `pamyat.db` مع أحد. يحتوي كل رسائلك.
-- ملفات `.db` مستثناة في `.gitignore`.
-- انسخ الملف احتياطياً بنفسك إن أردت؛ التشفير على القرص مسؤولية نظامك (BitLocker / FileVault / LUKS).
-- نموذج `fastembed` يُخزَّن في مجلد الكاش الخاص به؛ يمكنك حذفه وقتما شئت وسيُعاد تنزيله عند الحاجة.
+- Do not share the `pamyat.db` file with anyone. It contains all your messages.
+- `.db` files are excluded in `.gitignore`.
+- Back up the file yourself if you want; disk encryption is your system's responsibility (BitLocker / FileVault / LUKS).
+- The `fastembed` model is stored in its own cache folder; you can delete it at any time, and it will be downloaded again when needed.
 
-## للإبلاغ عن مشكلة خصوصية
+## Reporting a privacy issue
 
-افتح Issue بعنوان يبدأ بـ `privacy:` مع وصف تقني دون أي محادثات حقيقية.
+Open an issue with a title that starts with `privacy:` and a technical description without any real chats.

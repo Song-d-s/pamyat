@@ -1,16 +1,16 @@
-# سجل التغييرات
+# Changelog
 
 ## 0.1.0 — 2026-12-19
 
-أول إصدار.
+First release.
 
-- استيراد محادثات واتساب `.txt` (أندرويد وiOS، عربي/إنجليزي، رسائل متعددة الأسطر).
-- استيراد محادثات تيليجرام `.json` مع نصوص مركّبة وتجاهل الرسائل الخدمية.
-- تخزين محلي في SQLite مع FTS5 وتطبيع عربي للبحث.
-- بحث هجين: BM25 + متجهات + دمج RRF.
-- دعم `sqlite-vec` عند توفره، مع بديل محمول cosine.
-- تضمينات `fastembed` متعددة اللغات، وبديل `hash` يعمل دون تنزيل نماذج.
-- تلخيص عربي واستخراج التزامات عبر Ollama المحلي.
-- أوامر: `import`، `embed`، `search`، `summarize`، `tasks`، `chats`، `stats`، `doctor`، `demo`.
-- حماية من خلط النماذج والخلفيات، وقصر عناوين الشبكة على `localhost`.
-- 23 اختباراً تعمل دون إنترنت.
+- Import WhatsApp chats `.txt` (Android and iOS, Arabic/English, multi-line messages).
+- Import Telegram chats `.json` with combined text and service-message skipping.
+- Local storage in SQLite with FTS5 and Arabic normalization for search.
+- Hybrid search: BM25 + vectors + RRF fusion.
+- Support for `sqlite-vec` when available, with a portable cosine fallback.
+- Multilingual `fastembed` embeddings, and a `hash` fallback that works without model downloads.
+- Arabic summaries and commitment extraction through local Ollama.
+- Commands: `import`, `embed`, `search`, `summarize`, `tasks`, `chats`, `stats`, `doctor`, `demo`.
+- Protection against mixing models and backends, and network addresses limited to `localhost`.
+- 23 tests that run without internet.

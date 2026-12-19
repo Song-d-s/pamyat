@@ -1,62 +1,62 @@
-# المساهمة في Память
+# Contributing to Память
 
-شكراً لاهتمامك. المشروع صغير ومقصود، وأي مساهمة واضحة ومركّزة مرحّب بها.
+Thank you for your interest. The project is small and focused, and any clear, focused contribution is welcome.
 
-## بيئة التطوير
+## Development setup
 
 ```bash
 git clone https://github.com/dide0x0/pamyat.git
 cd pamyat
 python -m venv .venv
-source .venv/bin/activate   # على Windows: .venv\Scripts\activate
+source .venv/bin/activate   # on Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest
 ```
 
-- Python 3.11 أو أحدث.
-- الاختبارات لا تحتاج إنترنت ولا Ollama ولا `sqlite-vec`.
-- لتجربة الواجهة: `pamyat demo` ثم `pamyat --db pamyat-demo.db search "ماذا وعد أحمد؟"`.
+- Python 3.11 or newer.
+- Tests need no internet, no Ollama, and no `sqlite-vec`.
+- To try the interface: `pamyat demo`, then `pamyat --db pamyat-demo.db search "ماذا وعد أحمد؟"`.
 
-## قواعد الكود
+## Code rules
 
-- اتبع نمط الملفات الموجودة: دوال قصيرة، أنواع واضحة، تعليقات قليلة ومفيدة.
-- لا تُدخل اتصالاً بالشبكة. أي عنوان جديد يجب أن يمر عبر `ensure_local_url` أو أن يكون محلياً بالكامل.
-- حافظ على الاستيراد الآمن للتكرار: مرّر كل رسالة عبر `storage.insert_message`.
-- أضف اختباراً واحداً على الأقل لكل سلوك جديد.
-- شغّل `pytest` قبل فتح طلب الدمج.
-- lint اختياري: `ruff check .`
+- Follow the style of the existing files: short functions, clear types, few useful comments.
+- Do not add network access. Any new address must go through `ensure_local_url` or be fully local.
+- Keep import safe to repeat: pass every message through `storage.insert_message`.
+- Add at least one test for each new behavior.
+- Run `pytest` before opening a pull request.
+- Optional lint: `ruff check .`
 
-## إضافة منصة جديدة
+## Adding a new platform
 
-1. أنشئ ملفاً في `src/pamyat/importers/<platform>.py` يرث من `BaseImporter`.
-2. حوّل كل سجل إلى `Message` وأعد `yield` له.
-3. سجّل المستورد في `src/pamyat/importers/__init__.py`.
-4. أضف عيّنة صغيرة في الاختبارات (بدون بيانات شخصية حقيقية).
-5. حدّث جدول الميزات في `README.md`.
+1. Create a file in `src/pamyat/importers/<platform>.py` that inherits from `BaseImporter`.
+2. Turn each record into a `Message` and `yield` it.
+3. Register the importer in `src/pamyat/importers/__init__.py`.
+4. Add a small sample in the tests (no real personal data).
+5. Update the features table in `README.md`.
 
-## أفكار لأول مساهمة (good first issue)
+## Good first issues
 
-- **مستورد Discord:** ملف تصدير JSON أو CSV. أضف `discord.py` في `importers/` واختباراً لعيّنة.
-- **مستورد Signal:** ملف `.txt` مشابه لواتساب مع صيغة تاريخ مختلفة.
-- **تحسين المطابقة العربية:** توحيد الهمزة المتطرفة والمدّ، ودعم كلمات مثل «وش صار» و«ايش» في البحث.
-- **قائمة اللهجات:** اختبارات بحث بلهجات خليجية ومصرية وشامية.
-- **تحسين prompt التلخيص:** جعله يعيد عناوين ونقاطاً ثابتة مع أمثلة قليلة (few-shot).
-- **تصدير النتائج:** أمر `pamyat export --chat ... --format md|json`.
-- **واجهة Tauri:** بداية صغيرة تعرض `search` و`chats`.
+- **Discord importer:** JSON or CSV export file. Add `discord.py` in `importers/` and a test for a sample.
+- **Signal importer:** a `.txt` file similar to WhatsApp with a different date format.
+- **Improve Arabic matching:** unify hamza and madd forms, and support words like "وش صار" and "ايش" in search.
+- **Dialect list:** search tests for Gulf, Egyptian, and Levantine dialects.
+- **Improve the summary prompt:** make it return fixed headings and bullet points with few-shot examples.
+- **Export results:** a command `pamyat export --chat ... --format md|json`.
+- **Tauri interface:** a small start that shows `search` and `chats`.
 
-## الإبلاغ عن خطأ
+## Reporting a bug
 
-اذكر:
+Include:
 
-- نظام التشغيل وإصدار Python (`python --version`).
-- الأمر الذي شغّلته.
-- خرج `pamyat doctor`.
-- هل المشكلة في الاستيراد أم البحث أم التلخيص؟
+- Your operating system and Python version (`python --version`).
+- The command you ran.
+- The output of `pamyat doctor`.
+- Is the problem in import, search, or summaries?
 
-لا ترفق محادثات حقيقية أو ملف قاعدة بيانات. استخدم `pamyat demo` أو عيّنة مُصنّعة.
+Do not attach real chats or a database file. Use `pamyat demo` or a made-up sample.
 
-## طلبات الدمج
+## Pull requests
 
-- اجعل كل طلب دمج لهدف واحد.
-- اشرح «لماذا» في الوصف، وأرفق مثال أمر قبل/بعد عند الحاجة.
-- تأكد أن الاختبارات تمر.
+- Keep each pull request focused on one goal.
+- Explain "why" in the description, and add a before/after command example when needed.
+- Make sure the tests pass.

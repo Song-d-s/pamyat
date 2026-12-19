@@ -29,7 +29,7 @@ from .summarize import ollama_client
 
 app = typer.Typer(
     add_completion=False,
-    help="Память — ابحث في محادثات واتساب وتيليجرام محلياً، دون رفع بياناتك.",
+    help="Память — search your WhatsApp and Telegram chats locally, without uploading your data.",
 )
 console = Console()
 
@@ -41,7 +41,7 @@ def _version_callback(value: bool) -> None:
 
 
 def _fail(message: str) -> NoReturn:
-    console.print(f"[bold red]خطأ:[/bold red] {escape(message)}")
+    console.print(f"[bold red]Error:[/bold red] {escape(message)}")
     raise typer.Exit(code=1)
 
 
@@ -58,12 +58,12 @@ def main(
         "-V",
         callback=_version_callback,
         is_eager=True,
-        help="اعرض الإصدار واخرج.",
+        help="Show the version and exit.",
     ),
     db: Optional[Path] = typer.Option(
         None,
         "--db",
-        help="مسار قاعدة البيانات SQLite (الافتراضي: ~/.pamyat/pamyat.db).",
+        help="Path to the SQLite database (default: ~/.pamyat/pamyat.db).",
     ),
 ) -> None:
     ctx.ensure_object(dict)
@@ -93,23 +93,23 @@ def import_cmd(
         exists=True,
         dir_okay=False,
         readable=True,
-        help="ملفات المحادثات المصدّرة (.txt لواتساب، .json لتيليجرام).",
+        help="Exported chat files (.txt for WhatsApp, .json for Telegram).",
     ),
     platform: str = typer.Option(
         "auto",
         "--platform",
         "-p",
-        help="auto أو whatsapp أو telegram.",
+        help="auto, whatsapp, or telegram.",
     ),
     chat: Optional[str] = typer.Option(
-        None, "--chat", help="اسم مخصص للمحادثة بدلاً من اسم الملف."
+        None, "--chat", help="Custom chat name instead of the file name."
     ),
 ) -> None:
     """Import exported chats into the local database."""
     settings = _settings(ctx)
     platform = platform.lower()
     if platform not in ("auto", *PLATFORMS):
-        _fail(f"منصة غير معروفة: {platform}. الخيارات: auto, {', '.join(PLATFORMS)}")
+        _fail(f"Unknown platform: {platform}. Choices: auto, {', '.join(PLATFORMS)}")
 
     conn = connect(settings.db_path)
     try:
@@ -119,19 +119,19 @@ def import_cmd(
             try:
                 summary = index_file(conn, path, platform=platform, chat_id=chat)
             except (ValueError, OSError) as exc:
-                _fail(f"تعذّر قراءة {path.name}: {exc}")
+                _fail(f"Could not read {path.name}: {exc}")
             total_imported += summary.imported
             total_duplicates += summary.duplicates
             console.print(
-                f"[green]{escape(path.name)}[/green]: {summary.imported} جديدة، "
-                f"{summary.duplicates} مكررة"
+                f"[green]{escape(path.name)}[/green]: {summary.imported} new, "
+                f"{summary.duplicates} duplicate"
             )
         console.print(
-            f"المجموع: {total_imported} رسالة جديدة، {total_duplicates} مكررة. "
-            f"قاعدة البيانات: {escape(str(settings.db_path))}"
+            f"Total: {total_imported} new messages, {total_duplicates} duplicates. "
+            f"Database: {escape(str(settings.db_path))}"
         )
         if total_imported:
-            console.print("التالي: شغّل [bold]pamyat embed[/bold] لبناء الفهرس الدلالي.")
+            console.print("Next: run [bold]pamyat embed[/bold] to build the semantic index.")
     finally:
         conn.close()
 
@@ -140,7 +140,7 @@ def import_cmd(
 def embed_cmd(
     ctx: typer.Context,
     reset: bool = typer.Option(
-        False, "--reset", help="احذف كل التضمينات وأعد بناءها."
+        False, "--reset", help="Delete all embeddings and rebuild them."
     ),
 ) -> None:
     """Build vector embeddings for imported messages."""
@@ -150,21 +150,21 @@ def embed_cmd(
         try:
             embedder = make_embedder(settings)
         except Exception as exc:
-            _fail(f"تعذّر تحميل نموذج التضمين: {exc}")
+            _fail(f"Could not load the embedding model: {exc}")
         try:
             count = embed_pending(conn, embedder, reset=reset)
         except RuntimeError as exc:
             _fail(str(exc))
         model_name = getattr(embedder, "model_name", embedder.name)
         console.print(
-            f"تم تضمين {count} رسالة باستخدام {embedder.name} ({model_name})."
+            f"Embedded {count} messages using {embedder.name} ({model_name})."
         )
         if embedder.name == "hash":
             console.print(
-                "[yellow]تنبيه:[/yellow] "
+                "[yellow]Note:[/yellow] "
                 + escape(
-                    "تستخدم الآن الفهرس الاحتياطي (كلمات فقط). "
-                    "للبحث الدلالي الحقيقي ثبّت: pip install 'pamyat[semantic]'"
+                    "You are using the fallback index (words only). "
+                    "For real semantic search install: pip install 'pamyat[semantic]'"
                 )
             )
     finally:
@@ -174,19 +174,19 @@ def embed_cmd(
 @app.command("search")
 def search_cmd(
     ctx: typer.Context,
-    query: str = typer.Argument(..., help="سؤالك أو كلمات البحث."),
-    limit: int = typer.Option(10, "--limit", "-k", min=1, max=100, help="عدد النتائج."),
+    query: str = typer.Argument(..., help="Your question or search words."),
+    limit: int = typer.Option(10, "--limit", "-k", min=1, max=100, help="Number of results."),
     mode: str = typer.Option(
-        "hybrid", "--mode", help="hybrid (افتراضي) أو fts أو semantic."
+        "hybrid", "--mode", help="hybrid (default), fts, or semantic."
     ),
-    chat: Optional[str] = typer.Option(None, "--chat", help="ابحث داخل محادثة واحدة."),
-    json_output: bool = typer.Option(False, "--json", help="اطبع النتائج بصيغة JSON."),
+    chat: Optional[str] = typer.Option(None, "--chat", help="Search inside one chat."),
+    json_output: bool = typer.Option(False, "--json", help="Print results as JSON."),
 ) -> None:
     """Search messages with keywords, vectors, or both."""
     settings = _settings(ctx)
     mode = mode.lower()
     if mode not in MODES:
-        _fail(f"وضع بحث غير معروف: {mode}. الخيارات: {', '.join(MODES)}")
+        _fail(f"Unknown search mode: {mode}. Choices: {', '.join(MODES)}")
 
     conn = connect(settings.db_path)
     try:
@@ -195,7 +195,7 @@ def search_cmd(
             try:
                 embedder = make_embedder(settings)
             except Exception as exc:
-                _fail(f"تعذّر تحميل نموذج التضمين: {exc}")
+                _fail(f"Could not load the embedding model: {exc}")
         try:
             results = run_search(
                 conn, query, k=limit, mode=mode, chat_id=chat, embedder=embedder
@@ -227,9 +227,9 @@ def search_cmd(
             return
 
         if results.warning:
-            console.print(f"[yellow]تنبيه:[/yellow] {escape(results.warning)}")
+            console.print(f"[yellow]Note:[/yellow] {escape(results.warning)}")
         if not results.hits:
-            console.print("لا توجد نتائج.")
+            console.print("No results.")
             return
         for hit in results.hits:
             message = hit.message
@@ -248,12 +248,12 @@ def search_cmd(
 @app.command("summarize")
 def summarize_cmd(
     ctx: typer.Context,
-    chat: Optional[str] = typer.Option(None, "--chat", help="المحادثة المطلوب تلخيصها."),
+    chat: Optional[str] = typer.Option(None, "--chat", help="Chat to summarize."),
     last: Optional[int] = typer.Option(
-        None, "--last", min=1, help="لخّص آخر N رسالة فقط."
+        None, "--last", min=1, help="Summarize only the last N messages."
     ),
-    model: Optional[str] = typer.Option(None, "--model", help="نموذج Ollama."),
-    json_output: bool = typer.Option(False, "--json", help="اطبع الملخص بصيغة JSON."),
+    model: Optional[str] = typer.Option(None, "--model", help="Ollama model."),
+    json_output: bool = typer.Option(False, "--json", help="Print the summary as JSON."),
 ) -> None:
     """Summarize a chat in Arabic with a local Ollama model."""
     settings = _settings(ctx)
@@ -261,7 +261,7 @@ def summarize_cmd(
     try:
         rows = iter_messages(conn, chat_id=chat)
         if not rows:
-            _fail("لا توجد رسائل. استورد محادثة أولاً باستخدام pamyat import.")
+            _fail("No messages. Import a chat first with pamyat import.")
         if last:
             rows = rows[-last:]
         lines = ollama_client.format_messages(rows)
@@ -279,7 +279,7 @@ def summarize_cmd(
             )
             return
         console.print(
-            f"[bold]ملخص المحادثة[/bold] [dim]({escape(chosen_model)})[/dim]\n"
+            f"[bold]Chat summary[/bold] [dim]({escape(chosen_model)})[/dim]\n"
         )
         console.print(Markdown(summary))
     finally:
@@ -289,11 +289,11 @@ def summarize_cmd(
 @app.command("tasks")
 def tasks_cmd(
     ctx: typer.Context,
-    chat: Optional[str] = typer.Option(None, "--chat", help="المحادثة المطلوب تحليلها."),
+    chat: Optional[str] = typer.Option(None, "--chat", help="Chat to analyze."),
     last: Optional[int] = typer.Option(
-        None, "--last", min=1, help="حلّل آخر N رسالة فقط."
+        None, "--last", min=1, help="Analyze only the last N messages."
     ),
-    model: Optional[str] = typer.Option(None, "--model", help="نموذج Ollama."),
+    model: Optional[str] = typer.Option(None, "--model", help="Ollama model."),
 ) -> None:
     """Extract commitments and promises as JSON using a local Ollama model."""
     settings = _settings(ctx)
@@ -301,7 +301,7 @@ def tasks_cmd(
     try:
         rows = iter_messages(conn, chat_id=chat)
         if not rows:
-            _fail("لا توجد رسائل. استورد محادثة أولاً باستخدام pamyat import.")
+            _fail("No messages. Import a chat first with pamyat import.")
         if last:
             rows = rows[-last:]
         lines = ollama_client.format_messages(rows)
@@ -319,7 +319,7 @@ def tasks_cmd(
 @app.command("chats")
 def chats_cmd(
     ctx: typer.Context,
-    json_output: bool = typer.Option(False, "--json", help="اطبع النتائج بصيغة JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Print results as JSON."),
 ) -> None:
     """List imported chats and message counts."""
     settings = _settings(ctx)
@@ -333,14 +333,14 @@ def chats_cmd(
         _emit_json([dict(row) for row in rows])
         return
     if not rows:
-        console.print("لا توجد محادثات بعد. شغّل pamyat import أولاً.")
+        console.print("No chats yet. Run pamyat import first.")
         return
-    table = Table(title="المحادثات")
-    table.add_column("المنصة")
-    table.add_column("المحادثة")
-    table.add_column("الرسائل", justify="right")
-    table.add_column("أول رسالة")
-    table.add_column("آخر رسالة")
+    table = Table(title="Chats")
+    table.add_column("Platform")
+    table.add_column("Chat")
+    table.add_column("Messages", justify="right")
+    table.add_column("First message")
+    table.add_column("Last message")
     for row in rows:
         table.add_row(
             escape(str(row["platform"])),
@@ -355,7 +355,7 @@ def chats_cmd(
 @app.command("stats")
 def stats_cmd(
     ctx: typer.Context,
-    json_output: bool = typer.Option(False, "--json", help="اطبع الإحصاءات بصيغة JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Print statistics as JSON."),
 ) -> None:
     """Show database statistics."""
     settings = _settings(ctx)
@@ -370,11 +370,13 @@ def stats_cmd(
     if json_output:
         _emit_json(data)
         return
-    _config_line("قاعدة البيانات", str(settings.db_path))
-    _config_line("الرسائل", str(data["messages"]))
-    _config_line("المحادثات", str(data["chats"]))
-    _config_line("المضمّنة", str(data["embedded"]))
-    _config_line("sqlite-vec", "مفعّل" if data["sqlite_vec"] else "غير مفعّل (يُستخدم بديل)")
+    _config_line("Database", str(settings.db_path))
+    _config_line("Messages", str(data["messages"]))
+    _config_line("Chats", str(data["chats"]))
+    _config_line("Embedded", str(data["embedded"]))
+    _config_line(
+        "sqlite-vec", "enabled" if data["sqlite_vec"] else "not enabled (fallback is used)"
+    )
 
 
 @app.command("doctor")
@@ -404,16 +406,16 @@ def doctor_cmd(ctx: typer.Context) -> None:
         conn.close()
 
     ollama_ok = False
-    ollama_detail = "غير مشغّل"
+    ollama_detail = "not running"
     try:
         response = httpx.get(f"{settings.ollama_url}/api/tags", timeout=2.0)
         response.raise_for_status()
         models = response.json().get("models", [])
         names = [str(model.get("name", "")) for model in models]
         ollama_ok = True
-        ollama_detail = f"{len(names)} نموذج متاح"
+        ollama_detail = f"{len(names)} models available"
         if settings.ollama_model not in names:
-            ollama_detail += f" (النموذج {settings.ollama_model} غير مسحوب)"
+            ollama_detail += f" (model {settings.ollama_model} is not pulled)"
     except Exception:
         pass
 
@@ -430,21 +432,21 @@ def doctor_cmd(ctx: typer.Context) -> None:
         (
             vec_ok,
             "sqlite-vec",
-            vec_version if vec_ok else "غير مثبّت، يُستخدم البحث بالجيب (cosine)",
+            vec_version if vec_ok else "not installed, cosine scan is used",
         ),
         (
             fastembed_available(),
             "fastembed",
-            "مثبّت" if fastembed_available() else "غير مثبّت (pip install 'pamyat[semantic]')",
+            "installed" if fastembed_available() else "not installed (pip install 'pamyat[semantic]')",
         ),
-        (True, "محرّك التضمين", embed_detail),
+        (True, "Embedding engine", embed_detail),
         (ollama_ok, "Ollama", f"{settings.ollama_url} — {ollama_detail}"),
         (
             True,
-            "قاعدة البيانات",
-            f"{settings.db_path} — {data['messages']} رسالة، {data['embedded']} مضمّنة",
+            "Database",
+            f"{settings.db_path} — {data['messages']} messages, {data['embedded']} embedded",
         ),
-        (True, "الخصوصية", "لا يُسمح بأي اتصال خارج localhost"),
+        (True, "Privacy", "no connection outside localhost is allowed"),
     ]
     for ok, name, detail in checks:
         status = "[green]OK[/green]" if ok else "[yellow]MISSING[/yellow]"
@@ -484,12 +486,12 @@ def demo_cmd(ctx: typer.Context) -> None:
             f"[bold]Память demo[/bold] — {escape(str(demo_settings.db_path))}"
         )
         console.print(
-            f"استُوردت {wa_summary.imported + tg_summary.imported} رسالة، "
-            f"وضُمّنت {embedded} رسالة للبحث التجريبي.\n"
+            f"Imported {wa_summary.imported + tg_summary.imported} messages, "
+            f"and embedded {embedded} messages for the demo search.\n"
         )
         query = "موعد السفر"
         results = run_search(conn, query, k=3, mode="hybrid", embedder=embedder)
-        console.print(f"[bold]سؤال تجريبي:[/bold] {query}\n")
+        console.print(f"[bold]Sample question:[/bold] {query}\n")
         for hit in results.hits:
             message = hit.message
             console.print(
@@ -499,7 +501,7 @@ def demo_cmd(ctx: typer.Context) -> None:
                 f"{escape(str(message['chat_id']))}[/dim]"
             )
             console.print(f"   {escape(str(message['text']))}\n")
-        console.print("جرّب الآن:")
+        console.print("Try now:")
         console.print(
             f'  pamyat --db "{demo_db}" search "ماذا وعد أحمد؟"', markup=False
         )

@@ -65,9 +65,9 @@ def summarize(
 ) -> str:
     """Summarize a conversation in Arabic with decisions and commitments."""
     prompt = (
-        "لخّص المحادثة التالية بالعربية في 3 نقاط رئيسية، "
-        "مع ذكر القرارات والالتزامات إن وُجدت. "
-        "اذكر الأسماء والتواريخ كما وردت، ولا تخترع معلومات غير موجودة.\n\n"
+        "Summarize the following conversation in Arabic in 3 main bullet points, "
+        "and mention decisions and commitments if any. "
+        "Keep names and dates as written, and do not invent information.\n\n"
         + _clip(messages, max_chars)
     )
     return _generate(prompt, model=model, url=url)
@@ -119,10 +119,10 @@ def extract_tasks(
 ) -> list[dict[str, str]]:
     """Extract promises and commitments as structured tasks."""
     prompt = (
-        "اقرأ المحادثة التالية واستخرج الالتزامات والوعود والمواعيد المهمة. "
-        "أعد النتيجة كمصفوفة JSON فقط، بدون أي نص إضافي، بالشكل التالي:\n"
-        '[{"who": "اسم الشخص", "what": "الالتزام", "when": "الوقت أو التاريخ أو فراغ"}]\n'
-        "استخدم النص الموجود في المحادثة فقط. إن لم يوجد التزام، أعد [].\n\n"
+        "Read the following conversation and extract commitments, promises, and important dates. "
+        "Return the result as a JSON array only, with no extra text, in this shape (keep it valid JSON, values in Arabic):\n"
+        '[{"who": "person name", "what": "commitment", "when": "time or date or empty"}]\n'
+        "Use only text from the conversation. If there is no commitment, return [].\n\n"
         + _clip(messages, max_chars)
     )
     answer = _generate(prompt, model=model, url=url)

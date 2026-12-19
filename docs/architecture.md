@@ -1,10 +1,10 @@
-# الهندسة المعمارية
+# Architecture
 
-## المبدأ
+## Principle
 
-طبقات قليلة، مسؤولية واحدة لكل طبقة، وملف SQLite واحد. إضافة منصة جديدة تعني ملف مستورد جديد فقط، لا إعادة كتابة.
+Few layers, one responsibility per layer, and one SQLite file. Adding a new platform means adding one new importer file, not a rewrite.
 
-## نظرة عامة
+## Overview
 
 ```
 CLI (Typer)
@@ -16,81 +16,81 @@ CLI (Typer)
    └── demo/doctor/chats/stats → storage
 ```
 
-## قاعدة البيانات
+## Database
 
-ملف واحد: `pamyat.db` (الافتراضي في `~/.pamyat/`).
+One file: `pamyat.db` (default in `~/.pamyat/`).
 
-| الجدول | الغرض |
+| Table | Purpose |
 |---|---|
-| `messages` | الرسائل الأصلية + بصمة فريدة + فهرسا `chat_id` و`timestamp` |
-| `messages_fts` | FTS5 على النص والمرسل والمحادثة بعد التطبيع العربي |
-| `message_vectors` | النسخة المحمولة من المتجهات (BLOB float32) |
-| `vec_messages` | جدول `vec0` من `sqlite-vec` عند توفره (يُنشأ تلقائياً) |
-| `meta` | بعد المتجهات، الخلفية، واسم النموذج |
+| `messages` | Original messages + unique fingerprint + indexes on `chat_id` and `timestamp` |
+| `messages_fts` | FTS5 on text, sender, and chat after Arabic normalization |
+| `message_vectors` | Portable copy of the vectors (BLOB float32) |
+| `vec_messages` | `vec0` table from `sqlite-vec` when available (created automatically) |
+| `meta` | Vector dimension, backend, and model name |
 
-### لماذا FTS5 منفصل بنص مطبَّع؟
+### Why a separate FTS5 with normalized text?
 
-FTS5 مع `remove_diacritics 2` يزيل التشكيل، لكنه لا يوحّد «أحمد/احمد» أو «سنة/سنه» أو «مستشفى/مستشفي». لذلك نطبّع النص والاستعلام بنفس الدالة `normalize_for_search`:
+FTS5 with `remove_diacritics 2` removes diacritics, but it does not unify "أحمد/احمد", "سنة/سنه", or "مستشفى/مستشفي". So we normalize the text and the query with the same function `normalize_for_search`:
 
-- إزالة التشكيل والتطويل والمحارف الخفية.
-- توحيد `أ إ آ ٱ` إلى `ا`، و`ى/ئ` إلى `ي`، و`ؤ` إلى `و`، و`ة` إلى `ه`.
-- تحويل الأحرف إلى صغيرة.
+- Remove diacritics, tatweel, and invisible characters.
+- Unify `أ إ آ ٱ` to `ا`, `ى/ئ` to `ي`, `ؤ` to `و`, and `ة` to `ه`.
+- Lowercase letters.
 
-الاستعلام يُبنى من كلمات مطبَّعة بين علامتي اقتباس ومتصلة بـ `OR`، مع ترتيب `bm25()`.
+The query is built from normalized words in quotes joined by `OR`, ranked by `bm25()`.
 
-### لماذا جدولان للمتجهات؟
+### Why two vector tables?
 
-- `vec_messages` أسرع وأصغر عند تثبيت `sqlite-vec`.
-- `message_vectors` يضمن أن الأداة تعمل دون الامتداد (بحث cosine في Python)، ويُستخدم أيضاً لمعرفة أي الرسائل تحتاج تضميناً.
+- `vec_messages` is faster and smaller when `sqlite-vec` is installed.
+- `message_vectors` makes sure the tool works without the extension (cosine search in Python), and is also used to find which messages need embedding.
 
-عند إضافة متجه تُكتب نسخة في الجدولين. عند البحث يُستخدم `vec0` إن وُجد، وإلا المسح المحمول. الصيغة `float32` قياسية في الحالتين.
+When a vector is added, a copy is written to both tables. On search, `vec0` is used if present, otherwise the portable scan. The `float32` format is standard in both cases.
 
-### حماية من خلط النماذج
+### Protection against mixing models
 
-يُخزَّن في `meta`:
+Stored in `meta`:
 
-- `embed_dim`: أبعاد المتجه.
-- `embed_backend`: `hash` أو `fastembed`.
-- `embed_model`: اسم النموذج.
+- `embed_dim`: vector dimension.
+- `embed_backend`: `hash` or `fastembed`.
+- `embed_model`: model name.
 
-إذا حاولت إضافة متجهات بأبعاد أو خلفية أو نموذج مختلف، يرفض `embed_pending` العملية برسالة واضحة تطلب `pamyat embed --reset`. وفي وضع البحث، يظهر تحذير وتُستخدم نتائج FTS فقط بدلاً من خلط متجهات غير متوافقة.
+If you try to add vectors with a different dimension, backend, or model, `embed_pending` refuses the operation with a clear message that asks for `pamyat embed --reset`. In search mode, a warning appears and only FTS results are used instead of mixing incompatible vectors.
 
-## البحث الهجين
+## Hybrid search
 
-1. **FTS5**: أفضل `candidate_limit = max(k*5, 50)` رسالة حسب BM25.
-2. **المتجهات**: أقرب `candidate_limit` رسالة إلى متجه الاستعلام.
-3. **RRF**: `score(id) = Σ 1/(60 + rank)` عبر القائمتين.
-4. **العرض**: أعلى `k` نتيجة مع بيانات الرسالة الأصلية.
+1. **FTS5**: the best `candidate_limit = max(k*5, 50)` messages by BM25.
+2. **Vectors**: the nearest `candidate_limit` messages to the query vector.
+3. **RRF**: `score(id) = Σ 1/(60 + rank)` across both lists.
+4. **Display**: the top `k` results with the original message data.
 
-RRF لا يحتاج تطبيع درجات BM25 والمسافات، ولذلك يعمل مهما كانت الخلفية (vec0 بمسافة L2 أو cosine محمول).
+RRF needs no normalization of BM25 scores or distances, so it works with any backend (`vec0` with L2 distance or portable cosine).
 
-عند تمرير `--chat` تُفلتر القائمتان على `chat_id` قبل الدمج.
+When you pass `--chat`, both lists are filtered on `chat_id` before fusion.
 
-## التضمينات
+## Embeddings
 
-- **الافتراضي الدلالي:** `fastembed` مع `intfloat/multilingual-e5-small` (384 بعداً). يدعم العربية متعددة اللغات.
-- **الاحتياطي `hash`:** تجزئة مستقرة (BLAKE2b) لكلمات الرسالة وثلاثيات حروف الكلمات وثنائيات الكلمات في متجه 384 بعداً، ثم تطبيع L2. لا يحتاج تنزيلاً ولا شبكة، ويناسب البحث السريع بالمفردات المشتركة. لا يفهم المرادفات، لذلك ليس بديلاً عن النموذج متعدد اللغات للبحث الدلالي الحقيقي.
+- **Default semantic:** `fastembed` with `intfloat/multilingual-e5-small` (384 dimensions). It supports Arabic and multiple languages.
+- **Fallback `hash`:** stable hashing (BLAKE2b) of message words, word letter trigrams, and word bigrams into a 384-dimension vector, then L2 normalization. It needs no download and no network, and fits fast search for shared vocabulary. It does not understand synonyms, so it is not a replacement for the multilingual model for real semantic search.
 
-النص المُضمَّن هو `"{sender}: {text}"` ليتقوى البحث عن «وعود أحمد».
+The embedded text is `"{sender}: {text}"` so that searches like "وعود أحمد" get stronger.
 
-## الاستيراد
+## Import
 
-- **واتساب:** كاشف تلقائي لصيغة أندرويد (`date - sender: text`) وصيغة iOS (`[date] sender: text`). يدعم `ص/م` و`AM/PM` والثواني وصيغ تواريخ متعددة، ويربط الأسطر التالية كاستكمال للرسالة السابقة، ويتجاهل رسائل النظام.
-- **تيليجرام:** JSON Desktop (قائمة رسائل أو كائن فيه `messages`)، نص عادي أو قائمة أجزاء، يتجاهل الخدمية والرسائل بلا نص.
-- **البصمة:** SHA-256 على `(platform, chat_id, sender, timestamp, text)`. إعادة الاستيراد لا تكرر الرسائل.
+- **WhatsApp:** automatic detection of the Android format (`date - sender: text`) and the iOS format (`[date] sender: text`). It supports `ص/م` and `AM/PM`, seconds, and multiple date formats, joins following lines as a continuation of the previous message, and skips system messages.
+- **Telegram:** Desktop JSON (a list of messages or an object with `messages`), plain text or a list of parts, skips service messages and messages with no text.
+- **Fingerprint:** SHA-256 over `(platform, chat_id, sender, timestamp, text)`. Re-importing does not repeat messages.
 
-## التلخيص
+## Summaries
 
-`summarize/ollama_client.py` يتحقق من أن العنوان محلي ثم يرسل:
+`summarize/ollama_client.py` checks that the address is local, then sends:
 
 ```json
 { "model": "granite3.2:8b", "prompt": "...", "stream": false }
 ```
 
-إلى `POST /api/generate`. النصوص الأطول من 12,000 حرف تُقص من البداية (نُبقي الأحدث) لتجنب تجاوز السياق. استخراج المهام يطلب JSON صرفاً، وينظّف أسوار Markdown، وإن فشل التحليل يعرض خطأً مفهوماً بدلاً من انهيار.
+to `POST /api/generate`. Texts longer than 12,000 characters are clipped from the start (we keep the newest part) to avoid exceeding the context. Task extraction asks for pure JSON, cleans Markdown fences, and if parsing fails shows a clear error instead of crashing.
 
-## اتجاه التوسع
+## Growth direction
 
-- واجهة سطح مكتب: Tauri v2 + `tauri-plugin-sql` تقرأ نفس ملف SQLite.
-- خادم MCP: غلاف رقيق حول `run_search` و`summarize`.
-- OCR: مرحلة اختيارية قبل الاستيراد تولّد نصاً من الصور.
+- Desktop interface: Tauri v2 + `tauri-plugin-sql` reads the same SQLite file.
+- MCP server: a thin wrapper around `run_search` and `summarize`.
+- OCR: an optional stage before import that generates text from images.
