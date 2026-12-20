@@ -7,9 +7,11 @@ import json
 import sqlite3
 import sys
 from contextlib import ExitStack
+from enum import StrEnum
 from importlib import resources
 from pathlib import Path
-from typing import NoReturn, Optional
+from string import punctuation
+from typing import Annotated, NoReturn, Optional
 
 import httpx
 import typer
@@ -243,6 +245,58 @@ def search_cmd(
             console.print(f"   {escape(str(message['text']))}\n")
     finally:
         conn.close()
+
+
+class ExportFormat(StrEnum):
+    MARKDOWN = "md"
+    JSON = "json"
+
+
+def _markdown_heading(text: str) -> str:
+    # Keep chat and sender names from introducing Markdown or HTML markup.
+    line = " ".join(text.splitlines())
+    return "".join(f"&#{ord(char)};" if char in punctuation else char for char in line)
+
+
+@app.command("export")
+def export_cmd(
+    ctx: typer.Context,
+    chat: Annotated[str, typer.Option("--chat", help="Name of the chat to export.")],
+    output_format: Annotated[
+        ExportFormat, typer.Option("--format", help="Export format: md or json.")
+    ] = ExportFormat.MARKDOWN,
+) -> None:
+    """Export a local chat to stdout in chronological order."""
+    if not chat.strip():
+        typer.echo("Error: Chat name must not be empty.", err=True)
+        raise typer.Exit(code=1)
+
+    settings = _settings(ctx)
+    conn = connect(settings.db_path)
+    try:
+        rows = iter_messages(conn, chat_id=chat)
+    finally:
+        conn.close()
+    if not rows:
+        typer.echo("Error: No messages found for that chat. Run pamyat chats for names.", err=True)
+        raise typer.Exit(code=1)
+
+    if len({row["platform"] for row in rows}) > 1:
+        typer.echo("Error: That chat name exists on more than one platform.", err=True)
+        raise typer.Exit(code=1)
+
+    if output_format == ExportFormat.JSON:
+        fields = ("platform", "chat_id", "sender", "timestamp", "text")
+        _emit_json({"chat": chat, "messages": [{key: row[key] for key in fields} for row in rows]})
+        return
+
+    typer.echo(f"# {_markdown_heading(chat)}")
+    for row in rows:
+        sender = _markdown_heading(row["sender"])
+        typer.echo(f"\n## {row['timestamp']} — {sender}\n")
+        # Indented code preserves the transcript without interpreting its markup.
+        for line in row["text"].split("\n"):
+            typer.echo(f"    {line}")
 
 
 @app.command("summarize")

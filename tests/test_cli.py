@@ -63,3 +63,72 @@ def test_cli_demo(tmp_path, monkeypatch):
     assert result.exit_code == 0, result.output
     assert (tmp_path / "pamyat-demo.db").exists()
     assert "موعد السفر" in result.output
+
+
+def test_cli_export_one_chat(tmp_path):
+    chat = tmp_path / "chat.txt"
+    chat.write_text(
+        "15/01/2024, 09:15 - Sara: أتفقنا [details]\n"
+        "15/01/2024, 09:12 - Ahmed: First message\n",
+        encoding="utf-8",
+    )
+    other = tmp_path / "other.txt"
+    other.write_text("15/01/2024, 09:11 - Ahmed: unrelated chat\n", encoding="utf-8")
+    args = ["--db", str(tmp_path / "p.db")]
+    for path, name in [(chat, "Team"), (other, "Other")]:
+        result = runner.invoke(app, [*args, "import", str(path), "--chat", name])
+        assert result.exit_code == 0, result.output
+
+    result = runner.invoke(app, [*args, "export", "--chat", "Team", "--format", "json"])
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.stdout)
+    assert report["chat"] == "Team"
+    assert [m["sender"] for m in report["messages"]] == ["Ahmed", "Sara"]
+    assert report["messages"][1]["text"] == "أتفقنا [details]"
+    assert report["messages"][0]["timestamp"] == "2024-01-15T09:12:00"
+    assert report["messages"][0]["platform"] == "whatsapp"
+    assert "source_file" not in report["messages"][0]
+
+    for options in ([], ["--format", "md"]):
+        result = runner.invoke(app, [*args, "export", "--chat", "Team", *options])
+        assert result.exit_code == 0, result.output
+        assert result.stdout.startswith("# Team\n")
+        assert "Ahmed" in result.stdout and "Sara" in result.stdout
+        assert "2024-01-15T09:12:00" in result.stdout
+        assert result.stdout.index("First message") < result.stdout.index("أتفقنا [details]")
+        assert "unrelated chat" not in result.stdout
+
+
+def test_cli_export_errors_do_not_mix_with_exported_data(tmp_path):
+    args = ["--db", str(tmp_path / "p.db"), "export"]
+    for options, message in (
+        (["--chat", "Missing", "--format", "json"], "No messages"),
+        (["--chat", "Missing", "--format", "xml"], "Invalid value"),
+        (["--chat", ""], "Chat name must not be empty"),
+        ([], "Missing option"),
+    ):
+        result = runner.invoke(app, [*args, *options])
+        assert result.exit_code != 0
+        assert result.stdout == ""
+        assert message in result.stderr
+
+
+def test_cli_export_rejects_a_name_shared_by_two_platforms(tmp_path):
+    whatsapp = tmp_path / "whatsapp.txt"
+    whatsapp.write_text("15/01/2024, 09:12 - Ahmed: WhatsApp only\n", encoding="utf-8")
+    telegram = tmp_path / "telegram.json"
+    telegram.write_text(
+        json.dumps({
+            "messages": [{"from": "Sara", "date": "2024-01-15T09:15:00", "text": "Telegram only"}]
+        }),
+        encoding="utf-8",
+    )
+    args = ["--db", str(tmp_path / "p.db")]
+    for path in (whatsapp, telegram):
+        result = runner.invoke(app, [*args, "import", str(path), "--chat", "Team"])
+        assert result.exit_code == 0, result.output
+
+    result = runner.invoke(app, [*args, "export", "--chat", "Team", "--format", "json"])
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "more than one platform" in result.stderr

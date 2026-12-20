@@ -140,6 +140,7 @@ Example `tasks` output:
 | `pamyat summarize` | Summarize a chat in Arabic |
 | `pamyat tasks` | Extract commitments as JSON |
 | `pamyat chats` | List chats and message counts |
+| `pamyat export --chat "Team" --format md` | Export one chat to stdout (`md` or `json`) |
 | `pamyat stats` | Database statistics |
 | `pamyat doctor` | Check the local setup and optional parts |
 | `pamyat --version` | Show the version |
