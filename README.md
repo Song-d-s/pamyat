@@ -14,7 +14,7 @@
 **Память** (Russian for "memory") is a fully local command-line tool. It imports chat exports from WhatsApp and Telegram, builds a hybrid index (keywords + semantic) inside one SQLite file, and answers your questions in natural language. No account, no API, no keys, and no connection outside your device.
 
 ```bash
-pip install https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.2.0-py3-none-any.whl
+pip install https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.2.1-py3-none-any.whl
 pamyat demo
 ```
 
@@ -54,10 +54,10 @@ The package is on the GitHub releases page. Install the latest wheel:
 
 ```bash
 # Core (light)
-pip install https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.2.0-py3-none-any.whl
+pip install https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.2.1-py3-none-any.whl
 
 # Real semantic search + sqlite-vec
-pip install "pamyat[semantic] @ https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.2.0-py3-none-any.whl"
+pip install "pamyat[semantic] @ https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.2.1-py3-none-any.whl"
 ```
 
 Or install straight from source:

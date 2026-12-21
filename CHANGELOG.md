@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 - 2026-12-21
 
 - `pamyat export` accepts `--output` / `-o` to write the export to a file instead of stdout (#6, thanks @k9ddo).
 - `export` reports write errors cleanly instead of a traceback.
+- README install links now point to the 0.2.1 wheel.
 
 ## 0.2.0 - 2026-12-21
 
