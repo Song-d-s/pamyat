@@ -258,6 +258,15 @@ def _markdown_heading(text: str) -> str:
     return "".join(f"&#{ord(char)};" if char in punctuation else char for char in line)
 
 
+def _write_export(output: Path, content: str, count: int) -> None:
+    try:
+        output.write_text(content, encoding="utf-8")
+    except OSError as exc:
+        typer.echo(f"Error: Could not write to {output}: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Exported {count} messages to {output}")
+
+
 @app.command("export")
 def export_cmd(
     ctx: typer.Context,
@@ -294,8 +303,8 @@ def export_cmd(
         fields = ("platform", "chat_id", "sender", "timestamp", "text")
         payload = {"chat": chat, "messages": [{key: row[key] for key in fields} for row in rows]}
         if output is not None:
-            output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            typer.echo(f"Exported {len(rows)} messages to {output}")
+            rendered_json = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+            _write_export(output, rendered_json, len(rows))
             return
         _emit_json(payload)
         return
@@ -309,8 +318,7 @@ def export_cmd(
             lines.append(f"    {line}")
     rendered = "\n".join(lines) + "\n"
     if output is not None:
-        output.write_text(rendered, encoding="utf-8")
-        typer.echo(f"Exported {len(rows)} messages to {output}")
+        _write_export(output, rendered, len(rows))
         return
     typer.echo(rendered, nl=False)
 
