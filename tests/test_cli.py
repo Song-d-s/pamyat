@@ -132,3 +132,25 @@ def test_cli_export_rejects_a_name_shared_by_two_platforms(tmp_path):
     assert result.exit_code == 1
     assert result.stdout == ""
     assert "more than one platform" in result.stderr
+
+
+def test_cli_export_markdown_escapes_markup_in_headings(tmp_path):
+    chat = tmp_path / "chat.txt"
+    chat.write_text(
+        "15/01/2024, 09:12 - *Sara*: ## not a heading\n"
+        "<b>raw</b>\n"
+        "15/01/2024, 09:13 - Ahmed: plain text\n",
+        encoding="utf-8",
+    )
+    args = ["--db", str(tmp_path / "p.db")]
+    name = "*Team* <b>"
+    result = runner.invoke(app, [*args, "import", str(chat), "--chat", name])
+    assert result.exit_code == 0, result.output
+
+    result = runner.invoke(app, [*args, "export", "--chat", f"  {name}  "])
+    assert result.exit_code == 0, result.output
+    assert result.stdout.startswith("# &#42;Team&#42; &#60;b&#62;\n")
+    assert "## 2024-01-15T09:12:00 — &#42;Sara&#42;" in result.stdout
+    assert "    ## not a heading" in result.stdout
+    assert "    <b>raw</b>" in result.stdout
+    assert "*Team*" not in result.stdout

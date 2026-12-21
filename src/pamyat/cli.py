@@ -267,7 +267,8 @@ def export_cmd(
     ] = ExportFormat.MARKDOWN,
 ) -> None:
     """Export a local chat to stdout in chronological order."""
-    if not chat.strip():
+    chat = chat.strip()
+    if not chat:
         typer.echo("Error: Chat name must not be empty.", err=True)
         raise typer.Exit(code=1)
 
