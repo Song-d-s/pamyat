@@ -133,6 +133,31 @@ def test_cli_export_rejects_a_name_shared_by_two_platforms(tmp_path):
     assert result.stdout == ""
     assert "more than one platform" in result.stderr
 
+    tg = runner.invoke(
+        app,
+        [*args, "export", "--chat", "Team", "--platform", "telegram", "--format", "json"],
+    )
+    assert tg.exit_code == 0, tg.output
+    data = json.loads(tg.stdout)
+    assert [m["text"] for m in data["messages"]] == ["Telegram only"]
+    assert all(m["platform"] == "telegram" for m in data["messages"])
+
+    bad = runner.invoke(
+        app,
+        [*args, "export", "--chat", "Team", "--platform", "signal", "--format", "json"],
+    )
+    assert bad.exit_code == 1
+    assert bad.stdout == ""
+    assert "Unknown platform" in bad.stderr
+
+    missing = runner.invoke(
+        app,
+        [*args, "export", "--chat", "Team", "--platform", "whatsapp", "--format", "md"],
+    )
+    assert missing.exit_code == 0, missing.output
+    assert "WhatsApp only" in missing.stdout
+    assert "Telegram only" not in missing.stdout
+
 
 def test_cli_export_markdown_escapes_markup_in_headings(tmp_path):
     chat = tmp_path / "chat.txt"
