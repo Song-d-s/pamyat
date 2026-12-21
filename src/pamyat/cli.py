@@ -258,6 +258,15 @@ def _markdown_heading(text: str) -> str:
     return "".join(f"&#{ord(char)};" if char in punctuation else char for char in line)
 
 
+def _write_export(output: Path, content: str, count: int) -> None:
+    try:
+        output.write_text(content, encoding="utf-8")
+    except OSError as exc:
+        typer.echo(f"Error: Could not write to {output}: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Exported {count} messages to {output}")
+
+
 @app.command("export")
 def export_cmd(
     ctx: typer.Context,
@@ -265,8 +274,12 @@ def export_cmd(
     output_format: Annotated[
         ExportFormat, typer.Option("--format", help="Export format: md or json.")
     ] = ExportFormat.MARKDOWN,
+    output: Annotated[
+        Optional[Path],
+        typer.Option("--output", "-o", help="Write export to this file instead of stdout."),
+    ] = None,
 ) -> None:
-    """Export a local chat to stdout in chronological order."""
+    """Export a local chat to stdout (or a file with --output) in chronological order."""
     chat = chat.strip()
     if not chat:
         typer.echo("Error: Chat name must not be empty.", err=True)
@@ -288,16 +301,26 @@ def export_cmd(
 
     if output_format == ExportFormat.JSON:
         fields = ("platform", "chat_id", "sender", "timestamp", "text")
-        _emit_json({"chat": chat, "messages": [{key: row[key] for key in fields} for row in rows]})
+        payload = {"chat": chat, "messages": [{key: row[key] for key in fields} for row in rows]}
+        if output is not None:
+            rendered_json = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+            _write_export(output, rendered_json, len(rows))
+            return
+        _emit_json(payload)
         return
 
-    typer.echo(f"# {_markdown_heading(chat)}")
+    lines = [f"# {_markdown_heading(chat)}"]
     for row in rows:
         sender = _markdown_heading(row["sender"])
-        typer.echo(f"\n## {row['timestamp']} — {sender}\n")
+        lines.append(f"\n## {row['timestamp']} — {sender}\n")
         # Indented code preserves the transcript without interpreting its markup.
         for line in row["text"].split("\n"):
-            typer.echo(f"    {line}")
+            lines.append(f"    {line}")
+    rendered = "\n".join(lines) + "\n"
+    if output is not None:
+        _write_export(output, rendered, len(rows))
+        return
+    typer.echo(rendered, nl=False)
 
 
 @app.command("summarize")

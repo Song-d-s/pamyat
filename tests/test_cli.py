@@ -154,3 +154,42 @@ def test_cli_export_markdown_escapes_markup_in_headings(tmp_path):
     assert "    ## not a heading" in result.stdout
     assert "    <b>raw</b>" in result.stdout
     assert "*Team*" not in result.stdout
+
+
+def test_export_output_option_writes_file_and_skips_on_error(tmp_path):
+    chat = tmp_path / "chat.txt"
+    chat.write_text(
+        "15/01/2024, 09:12 - Sara: Hello team\n"
+        "15/01/2024, 09:13 - Ahmed: Hi Sara\n",
+        encoding="utf-8",
+    )
+    args = ["--db", str(tmp_path / "p.db")]
+    imported = runner.invoke(app, [*args, "import", str(chat), "--chat", "Team"])
+    assert imported.exit_code == 0, imported.output
+
+    md_out = tmp_path / "team.md"
+    result = runner.invoke(
+        app, [*args, "export", "--chat", "Team", "--format", "md", "--output", str(md_out)]
+    )
+    assert result.exit_code == 0, result.output
+    assert md_out.is_file()
+    assert "# Team" in md_out.read_text(encoding="utf-8")
+    assert "# Team" not in result.stdout
+
+    json_out = tmp_path / "team.json"
+    result = runner.invoke(
+        app, [*args, "export", "--chat", "Team", "--format", "json", "-o", str(json_out)]
+    )
+    assert result.exit_code == 0, result.output
+    assert json_out.is_file()
+    assert '"chat": "Team"' in json_out.read_text(encoding="utf-8")
+
+    missing_out = tmp_path / "should_not_exist.json"
+    bad = runner.invoke(app, [*args, "export", "--chat", "NoSuchChat", "--output", str(missing_out)])
+    assert bad.exit_code == 1
+    assert not missing_out.exists()
+
+    unwritable = tmp_path / "missing_dir" / "team.md"
+    failed_write = runner.invoke(app, [*args, "export", "--chat", "Team", "-o", str(unwritable)])
+    assert failed_write.exit_code == 1
+    assert "Could not write to" in failed_write.stderr
