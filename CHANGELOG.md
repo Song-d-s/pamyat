@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0 — 2026-12-21
+## Unreleased
+
+- `pamyat export` accepts `--output` / `-o` to write the export to a file instead of stdout (#6, thanks @k9ddo).
+- `export` reports write errors cleanly instead of a traceback.
+
+## 0.2.0 - 2026-12-21
 
 - New `pamyat export` command: write one chat to stdout as Markdown or JSON (#5, thanks @kr1shhna).
 - `export --chat` trims surrounding whitespace.
