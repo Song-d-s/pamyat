@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Iterator
@@ -41,6 +42,23 @@ def _detect_json_platform(path: Path) -> str:
     return "telegram"
 
 
+_SIGNAL_HEADER_RE = re.compile(r"^\[\d{4}-\d{2}-\d{2},\s*\d{2}:\d{2}:\d{2}\]\s+")
+
+
+def _detect_txt_platform(path: Path) -> str:
+    try:
+        text = read_text_auto(path)
+    except OSError:
+        return "whatsapp"
+    for raw_line in text.splitlines()[:20]:
+        line = raw_line.strip()
+        if not line:
+            continue
+        if _SIGNAL_HEADER_RE.match(line):
+            return "signal"
+    return "whatsapp"
+
+
 def detect_platform(path: Path | str) -> str:
     """Guess the platform from the file extension and content."""
     path = Path(path)
@@ -48,7 +66,7 @@ def detect_platform(path: Path | str) -> str:
     if suffix == ".json":
         return _detect_json_platform(path)
     if suffix == ".txt":
-        return "whatsapp"
+        return _detect_txt_platform(path)
     try:
         data = json.loads(read_text_auto(path))
     except (ValueError, OSError):
