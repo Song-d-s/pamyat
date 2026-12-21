@@ -111,3 +111,62 @@ def test_detect_platform_for_whatsapp_file(tmp_path):
     path = tmp_path / "chat.txt"
     path.write_text("hello", encoding="utf-8")
     assert detect_platform(path) == "whatsapp"
+
+
+def test_discord_export(tmp_path):
+    payload = {
+        "guild": {"id": "100", "name": "Test Server"},
+        "channel": {"id": "200", "type": "GuildTextChat", "name": "general"},
+        "messages": [
+            {
+                "id": "1",
+                "type": "Default",
+                "timestamp": "2024-03-01T18:30:00.000+00:00",
+                "author": {"id": "10", "name": "mona", "nickname": "Mona"},
+                "content": "Did we settle on the release date?",
+                "attachments": [],
+                "embeds": [],
+            },
+            {
+                "id": "2",
+                "type": "Reply",
+                "timestamp": "2024-03-01T18:31:00Z",
+                "author": {"id": "11", "name": "ali", "nickname": ""},
+                "content": "Yes, Friday.",
+                "attachments": [],
+                "embeds": [],
+            },
+            {
+                "id": "3",
+                "type": "Default",
+                "timestamp": "2024-03-01T18:32:00.000+00:00",
+                "author": {"id": "11", "name": "ali", "nickname": ""},
+                "content": "",
+                "attachments": [{"fileName": "plan.pdf"}],
+                "embeds": [],
+            },
+            {
+                "id": "4",
+                "type": "GuildMemberJoin",
+                "timestamp": "2024-03-01T18:33:00.000+00:00",
+                "author": {"id": "12", "name": "sara", "nickname": "Sara"},
+                "content": "joined the server",
+                "attachments": [],
+                "embeds": [],
+            },
+        ],
+    }
+    path = tmp_path / "discord.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    assert detect_platform(path) == "discord"
+    messages = list(iter_messages(path))
+    assert len(messages) == 2
+    assert messages[0].platform == "discord"
+    assert messages[0].chat_id == "general"
+    assert messages[0].sender == "Mona"
+    assert messages[0].timestamp == datetime(2024, 3, 1, 18, 30)
+    assert messages[0].text == "Did we settle on the release date?"
+    assert messages[1].sender == "ali"
+    assert messages[1].timestamp == datetime(2024, 3, 1, 18, 31)
+    assert messages[1].text == "Yes, Friday."

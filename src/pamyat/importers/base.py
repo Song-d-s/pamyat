@@ -31,18 +31,30 @@ def read_text_auto(path: Path | str) -> str:
     return data.decode("utf-8", errors="replace")
 
 
+def _detect_json_platform(path: Path) -> str:
+    try:
+        data = json.loads(read_text_auto(path))
+    except (ValueError, OSError):
+        return "telegram"
+    if isinstance(data, dict) and isinstance(data.get("channel"), dict) and "messages" in data:
+        return "discord"
+    return "telegram"
+
+
 def detect_platform(path: Path | str) -> str:
     """Guess the platform from the file extension and content."""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == ".json":
-        return "telegram"
+        return _detect_json_platform(path)
     if suffix == ".txt":
         return "whatsapp"
     try:
         data = json.loads(read_text_auto(path))
     except (ValueError, OSError):
         return "whatsapp"
+    if isinstance(data, dict) and isinstance(data.get("channel"), dict) and "messages" in data:
+        return "discord"
     if isinstance(data, dict) and "messages" in data:
         return "telegram"
     if isinstance(data, list):
