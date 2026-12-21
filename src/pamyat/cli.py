@@ -265,8 +265,12 @@ def export_cmd(
     output_format: Annotated[
         ExportFormat, typer.Option("--format", help="Export format: md or json.")
     ] = ExportFormat.MARKDOWN,
+    output: Annotated[
+        Optional[Path],
+        typer.Option("--output", "-o", help="Write export to this file instead of stdout."),
+    ] = None,
 ) -> None:
-    """Export a local chat to stdout in chronological order."""
+    """Export a local chat to stdout (or a file with --output) in chronological order."""
     chat = chat.strip()
     if not chat:
         typer.echo("Error: Chat name must not be empty.", err=True)
@@ -288,16 +292,27 @@ def export_cmd(
 
     if output_format == ExportFormat.JSON:
         fields = ("platform", "chat_id", "sender", "timestamp", "text")
-        _emit_json({"chat": chat, "messages": [{key: row[key] for key in fields} for row in rows]})
+        payload = {"chat": chat, "messages": [{key: row[key] for key in fields} for row in rows]}
+        if output is not None:
+            output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            typer.echo(f"Exported {len(rows)} messages to {output}")
+            return
+        _emit_json(payload)
         return
 
-    typer.echo(f"# {_markdown_heading(chat)}")
+    lines = [f"# {_markdown_heading(chat)}"]
     for row in rows:
         sender = _markdown_heading(row["sender"])
-        typer.echo(f"\n## {row['timestamp']} — {sender}\n")
+        lines.append(f"\n## {row['timestamp']} — {sender}\n")
         # Indented code preserves the transcript without interpreting its markup.
         for line in row["text"].split("\n"):
-            typer.echo(f"    {line}")
+            lines.append(f"    {line}")
+    rendered = "\n".join(lines) + "\n"
+    if output is not None:
+        output.write_text(rendered, encoding="utf-8")
+        typer.echo(f"Exported {len(rows)} messages to {output}")
+        return
+    typer.echo(rendered, nl=False)
 
 
 @app.command("summarize")

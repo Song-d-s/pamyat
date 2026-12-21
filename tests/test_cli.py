@@ -154,3 +154,26 @@ def test_cli_export_markdown_escapes_markup_in_headings(tmp_path):
     assert "    ## not a heading" in result.stdout
     assert "    <b>raw</b>" in result.stdout
     assert "*Team*" not in result.stdout
+
+
+def test_export_output_option_writes_file_and_skips_on_error(tmp_path):
+    args = ["--db", str(tmp_path / "p.db"), "--no-embeddings"]
+    assert runner.invoke(app, [*args, "demo"]).exit_code == 0
+
+    md_out = tmp_path / "team.md"
+    result = runner.invoke(app, [*args, "export", "--chat", "Team", "--format", "md", "--output", str(md_out)])
+    assert result.exit_code == 0, result.output
+    assert md_out.is_file()
+    assert "# Team" in md_out.read_text(encoding="utf-8")
+    assert "# Team" not in result.stdout
+
+    json_out = tmp_path / "team.json"
+    result = runner.invoke(app, [*args, "export", "--chat", "Team", "--format", "json", "-o", str(json_out)])
+    assert result.exit_code == 0, result.output
+    assert json_out.is_file()
+    assert '"chat": "Team"' in json_out.read_text(encoding="utf-8")
+
+    missing_out = tmp_path / "should_not_exist.json"
+    bad = runner.invoke(app, [*args, "export", "--chat", "NoSuchChat", "--output", str(missing_out)])
+    assert bad.exit_code == 1
+    assert not missing_out.exists()
