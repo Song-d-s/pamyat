@@ -36,10 +36,8 @@ pytest
 
 ## Good first issues
 
-- **Discord importer:** JSON or CSV export file. Add `discord.py` in `importers/` and a test for a sample.
 - **Signal importer:** a `.txt` file similar to WhatsApp with a different date format.
-- **Improve Arabic matching:** unify hamza and madd forms, and support words like "وش صار" and "ايش" in search.
-- **Dialect list:** search tests for Gulf, Egyptian, and Levantine dialects.
+- **More dialect variants:** add common Gulf, Egyptian, and Levantine words and phrases to the table in `src/pamyat/search/fts.py`, with tests.
 - **Improve the summary prompt:** make it return fixed headings and bullet points with few-shot examples.
 - **Tauri interface:** a small start that shows `search` and `chats`.
 

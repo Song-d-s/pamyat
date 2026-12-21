@@ -20,13 +20,25 @@ format JSON. Then run:
 pamyat import result.json
 ```
 
+### How do I export from Discord?
+
+Use [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) (GUI or CLI) and
+export the channel as JSON. Then run:
+
+```bash
+pamyat import general.json
+```
+
+Messages with empty content (attachments or embeds only) and system events are skipped.
+
 ### Why does search not find a word with a different form?
 
-The FTS index normalizes diacritics and common letter variants (أ/ا، ى/ي، ة/ه), but it
-does not reduce words to a stem. For example, "التقرير" and "تقرير" are different words
-for the keyword index. The semantic index (with `pamyat embed` and the `semantic` extra)
-handles meaning better. Semantic search works fully offline after the model is downloaded
-once.
+The FTS index normalizes diacritics and common letter variants (أ/ا، ى/ي، ة/ه) and expands
+common dialect words and phrases ("ابغى" → "أريد", "اللي" → "الذي", "وش صار" → "ماذا حدث"),
+but it does not reduce words to a stem. For example, "التقرير" and "تقرير" are different
+words for the keyword index. The semantic index (with `pamyat embed` and the `semantic`
+extra) handles meaning better. Semantic search works fully offline after the model is
+downloaded once.
 
 ### Do I need Ollama?
 

@@ -31,7 +31,10 @@ from .summarize import ollama_client
 
 app = typer.Typer(
     add_completion=False,
-    help="Память — search your WhatsApp and Telegram chats locally, without uploading your data.",
+    help=(
+        "Память — search your WhatsApp, Telegram, and Discord chats locally, "
+        "without uploading your data."
+    ),
 )
 console = Console()
 
@@ -95,13 +98,13 @@ def import_cmd(
         exists=True,
         dir_okay=False,
         readable=True,
-        help="Exported chat files (.txt for WhatsApp, .json for Telegram).",
+        help="Exported chat files (.txt for WhatsApp, .json for Telegram or Discord).",
     ),
     platform: str = typer.Option(
         "auto",
         "--platform",
         "-p",
-        help="auto, whatsapp, or telegram.",
+        help="auto, whatsapp, telegram, or discord.",
     ),
     chat: Optional[str] = typer.Option(
         None, "--chat", help="Custom chat name instead of the file name."
@@ -280,7 +283,7 @@ def export_cmd(
     ] = None,
     platform: Annotated[
         Optional[str],
-        typer.Option("--platform", help="Platform to export: whatsapp or telegram."),
+        typer.Option("--platform", help="Platform to export: whatsapp, telegram, or discord."),
     ] = None,
 ) -> None:
     """Export a local chat to stdout (or a file with --output) in chronological order."""

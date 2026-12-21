@@ -5,13 +5,13 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![Память — search your WhatsApp and Telegram chats locally](docs/assets/banner.svg)
+![Память — search your WhatsApp, Telegram, and Discord chats locally](docs/assets/banner.svg)
 
-> **Search years of WhatsApp and Telegram chats in natural language — without your data leaving your device.**
+> **Search years of WhatsApp, Telegram, and Discord chats in natural language — without your data leaving your device.**
 >
 > Website: [pamyat-s3vn8c.freebuff.site](https://pamyat-s3vn8c.freebuff.site)
 
-**Память** (Russian for "memory") is a fully local command-line tool. It imports chat exports from WhatsApp and Telegram, builds a hybrid index (keywords + semantic) inside one SQLite file, and answers your questions in natural language. No account, no API, no keys, and no connection outside your device.
+**Память** (Russian for "memory") is a fully local command-line tool. It imports chat exports from WhatsApp, Telegram, and Discord, builds a hybrid index (keywords + semantic) inside one SQLite file, and answers your questions in natural language. No account, no API, no keys, and no connection outside your device.
 
 ```bash
 pip install https://github.com/dide0x0/pamyat/releases/latest/download/pamyat-0.2.1-py3-none-any.whl
@@ -29,7 +29,7 @@ pamyat demo
 - Literal search gets lost among thousands of messages: you type one word and cannot find what you need.
 - Natural questions like "When did we agree on the travel date?" or "What did Ahmed promise about the project?" get no answer from traditional search.
 - Most tools upload your chats to the cloud.
-- Existing tools are either for one system (macOS) or do not combine WhatsApp and Telegram with good Arabic support.
+- Existing tools are either for one system (macOS) or do not combine WhatsApp, Telegram, and Discord with good Arabic support.
 
 **Память** solves all of this in one light tool: export file + SQLite + hybrid search + local summaries.
 
@@ -37,9 +37,10 @@ pamyat demo
 
 | Feature | Description |
 |---|---|
-| Flexible import | WhatsApp `.txt` (Android and iOS, Arabic/English, multi-line messages) and Telegram `.json` |
+| Flexible import | WhatsApp `.txt` (Android and iOS, Arabic/English, multi-line messages), Telegram `.json`, and Discord (DiscordChatExporter JSON) |
 | Hybrid search | FTS5 (BM25) + vectors (`sqlite-vec` or a portable fallback) + RRF fusion |
 | Natural language search | "موعد السفر" or "وعود أحمد" with context, date, and sender |
+| Arabic dialects | Keyword search expands common dialect words and phrases ("ابغى" → "أريد", "وش صار" → "ماذا حدث") |
 | Arabic summaries | Through local Ollama with the `granite3.2:8b` model |
 | Commitment extraction | "Who promised what and when" as a structured JSON array |
 | 100% local | No network except `localhost` for Ollama, and `pamyat doctor` checks that |
@@ -83,9 +84,12 @@ It imports two sample chats (WhatsApp and Telegram), builds the index, and print
 
 **Telegram (Telegram Desktop):** Settings → Privacy and Security → "Export my data" → select "Chats" → JSON. You get a `result.json` file.
 
+**Discord:** Use [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) (GUI or CLI) to export a channel as JSON. You get a `.json` file.
+
 ```bash
 pamyat import chat.txt
 pamyat import result.json --chat "فريق العمل"
+pamyat import general.json --platform discord
 pamyat import *.txt --platform whatsapp
 ```
 
@@ -134,7 +138,7 @@ Example `tasks` output:
 | Command | Purpose |
 |---|---|
 | `pamyat demo` | Instant trial with bundled data |
-| `pamyat import PATH...` | Import WhatsApp/Telegram files |
+| `pamyat import PATH...` | Import WhatsApp, Telegram, or Discord files |
 | `pamyat embed [--reset]` | Build or rebuild embeddings |
 | `pamyat search QUERY` | Hybrid/literal/semantic search |
 | `pamyat summarize` | Summarize a chat in Arabic |
@@ -164,10 +168,10 @@ More details in [docs/privacy.md](docs/privacy.md).
 |---|---|---|
 | System | Windows / macOS / Linux | macOS only |
 | Source | Official export file | Direct database reading |
-| Platforms | WhatsApp + Telegram | WhatsApp |
+| Platforms | WhatsApp + Telegram + Discord | WhatsApp |
 | Search | Hybrid (keywords + semantic) | Limited literal/semantic |
 | Summaries | Local through Ollama | Not mentioned |
-| Arabic | Arabic normalization for search | Not optimized |
+| Arabic | Arabic normalization and dialect variants for search | Not optimized |
 
 ## How it works
 
@@ -189,7 +193,7 @@ More details in [docs/privacy.md](docs/privacy.md).
 ```
 
 1. **Importer** turns the file into `Message(platform, chat_id, sender, timestamp, text)` and removes duplicates with a SHA-256 fingerprint.
-2. **FTS5 index** stores normalized text (removes diacritics and unifies alef, yaa, and taa marbuta) so it finds "احمد" and "أحمد", "موعدُ" and "موعد" alike.
+2. **FTS5 index** stores normalized text (removes diacritics and unifies alef, yaa, and taa marbuta) and expands common dialect words and phrases in the query ("ابغى" → "أريد", "وش صار" → "ماذا حدث"), so it finds "احمد" and "أحمد", "موعدُ" and "موعد" alike.
 3. **Semantic index** stores one vector per message in `sqlite-vec` (`vec0`) with a portable copy in `message_vectors`.
 4. **Hybrid search** merges the FTS5 ranking and the KNN ranking through Reciprocal Rank Fusion: `Σ 1/(60 + rank)`.
 5. **Summaries** send the chat text to local Ollama only.
@@ -250,7 +254,8 @@ pamyat/
 │   ├── importers/
 │   │   ├── base.py
 │   │   ├── whatsapp.py
-│   │   └── telegram.py
+│   │   ├── telegram.py
+│   │   └── discord.py
 │   ├── index/
 │   │   ├── schema.sql
 │   │   ├── embedder.py
@@ -268,10 +273,11 @@ pamyat/
 
 ## Roadmap
 
-- [x] WhatsApp and Telegram importers + FTS5 + hybrid search + RRF
+- [x] WhatsApp, Telegram, and Discord importers + FTS5 + hybrid search + RRF
 - [x] Arabic summaries and commitment extraction through Ollama
 - [x] `demo` and `doctor` commands and tests
-- [ ] Discord and Signal importers
+- [x] Arabic dialect and spelling variants in keyword search
+- [ ] Signal importer
 - [ ] Topic timeline
 - [ ] Arabic OCR for screenshots (optional)
 - [ ] Tauri v2 desktop interface
@@ -280,10 +286,17 @@ pamyat/
 ## Contributing
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md).
-Look for the open [good first issues](https://github.com/dide0x0/pamyat/labels/good%20first%20issue), such as adding a Discord importer or improving Arabic matching.
+Look for the open [good first issues](https://github.com/dide0x0/pamyat/labels/good%20first%20issue), such as adding a Signal importer or improving the summary prompt.
 
 Questions and ideas are welcome in [Discussions](https://github.com/dide0x0/pamyat/discussions).
 For common questions, see the [FAQ](docs/faq.md).
+
+## Contributors
+
+Thanks to everyone who has contributed:
+
+- [@kr1shhna](https://github.com/kr1shhna) — the `pamyat export` command
+- [@k9ddo](https://github.com/k9ddo) — export `--output` and `--platform` options, the Discord importer, and Arabic dialect search
 
 ## License
 

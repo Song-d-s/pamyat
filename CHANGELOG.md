@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- `pamyat export` accepts `--platform whatsapp|telegram` to choose a chat when the same name exists on both platforms (#7, thanks @k9ddo).
+- New Discord importer for DiscordChatExporter JSON exports, auto-detected on import and with `--platform discord` (#1, thanks @k9ddo).
+- Keyword search expands common Arabic dialect words and phrases, for example "ابغى" → "أريد" and "وش صار" → "ماذا حدث" (#3, thanks @k9ddo).
+- `pamyat export` accepts `--platform whatsapp|telegram|discord` to choose a chat when the same name exists on more than one platform (#7, thanks @k9ddo).
+- README, FAQ, architecture notes, and CLI help updated for Discord and dialect search.
 
 ## 0.2.1 - 2026-12-21
 
