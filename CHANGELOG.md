@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-21
+
+- New `pamyat export` command: write one chat to stdout as Markdown or JSON (#5, thanks @kr1shhna).
+- `export --chat` trims surrounding whitespace.
+- README install links now point to the 0.2.0 wheel.
+
 ## 0.1.0 — 2026-12-19
 
 First release.
