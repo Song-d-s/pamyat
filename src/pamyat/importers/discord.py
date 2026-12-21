@@ -50,7 +50,8 @@ class DiscordImporter(BaseImporter):
             if not isinstance(author, dict):
                 continue
             nickname = author.get("nickname")
-            sender = nickname if isinstance(nickname, str) and nickname.strip() else author.get("name")
+            has_nick = isinstance(nickname, str) and nickname.strip()
+            sender = nickname if has_nick else author.get("name")
             if not isinstance(sender, str) or not sender.strip():
                 continue
             content = item.get("content")
