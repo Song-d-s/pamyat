@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `pamyat export` accepts `--platform whatsapp|telegram` to choose a chat when the same name exists on both platforms (#7, thanks @k9ddo).
+
 ## 0.2.1 - 2026-12-21
 
 - `pamyat export` accepts `--output` / `-o` to write the export to a file instead of stdout (#6, thanks @k9ddo).

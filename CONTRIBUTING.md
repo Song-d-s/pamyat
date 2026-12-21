@@ -41,7 +41,6 @@ pytest
 - **Improve Arabic matching:** unify hamza and madd forms, and support words like "وش صار" and "ايش" in search.
 - **Dialect list:** search tests for Gulf, Egyptian, and Levantine dialects.
 - **Improve the summary prompt:** make it return fixed headings and bullet points with few-shot examples.
-- **Export follow-ups:** add `--platform` to `pamyat export` for chats with the same name on two platforms.
 - **Tauri interface:** a small start that shows `search` and `chats`.
 
 ## Reporting a bug
