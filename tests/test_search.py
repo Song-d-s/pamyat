@@ -136,3 +136,26 @@ def test_hash_embedder_is_deterministic():
     assert len(first) == 384
     assert abs(sum(x * x for x in first) - 1.0) < 1e-6
     assert first != other
+
+
+def test_fts_expands_dialect_and_spelling_variants(db):
+    _add(db, "أحمد", "أريد مراجعة التقرير")
+    _add(db, "سارة", "ماذا حدث في الاجتماع")
+    _add(db, "خالد", "صار الوقت متأخرا")
+    _add(db, "منى", "لا أعرف لماذا تأخر")
+    _add(db, "عمر", "هو مسؤول عن النشر")
+    db.commit()
+
+    # Single-word dialect expansion matches standard form.
+    want_ids = fts.search(db, "ابغى")
+    assert len(want_ids) == 1
+    # Phrase expansion matches equivalent phrase, not standalone "صار".
+    what_ids = fts.search(db, "وش صار")
+    assert len(what_ids) == 1
+    row = db.execute("SELECT text FROM messages WHERE id = ?", (what_ids[0],)).fetchone()
+    assert "ماذا حدث" in row["text"]
+    # "ابي" must NOT expand to "أريد".
+    assert fts.search(db, "ابي") == []
+    # Other curated single-word and hamza variants match.
+    assert len(fts.search(db, "ليش")) == 1
+    assert len(fts.search(db, "مسئول")) == 1

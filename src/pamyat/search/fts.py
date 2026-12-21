@@ -4,7 +4,68 @@ from __future__ import annotations
 
 import sqlite3
 
-from ..textnorm import tokenize
+from ..textnorm import normalize_arabic, tokenize
+
+# Curated normalized Arabic dialect/spelling groups.
+# "ابي" is intentionally excluded because it normalizes identically to "أبي" (my father).
+_SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
+    ("ابغي", "ودي", "عايز", "اريد"),
+    ("اللي", "الذي", "التي"),
+    ("الحين", "دلوقتي", "هسع", "الان"),
+    ("ليش", "ليه", "لماذا"),
+    ("شيء", "شي"),
+    ("مسوول", "مسيول"),
+)
+
+_PHRASE_GROUPS: tuple[tuple[str, ...], ...] = (
+    ("وش صار", "ايش صار", "ويش صار", "ماذا حدث", "ماذا حصل"),
+)
+
+
+def _build_lookup(groups: tuple[tuple[str, ...], ...]) -> dict[str, tuple[str, ...]]:
+    lookup: dict[str, tuple[str, ...]] = {}
+    for group in groups:
+        normalized = tuple(dict.fromkeys(normalize_arabic(item) for item in group))
+        for item in normalized:
+            existing = lookup.get(item, ())
+            lookup[item] = tuple(dict.fromkeys((*existing, *normalized)))
+    return lookup
+
+
+_TOKEN_SYNONYMS = _build_lookup(_SYNONYM_GROUPS)
+_PHRASE_SYNONYMS = _build_lookup(_PHRASE_GROUPS)
+
+
+def _quote(term: str) -> str:
+    return '"' + term.replace('"', '""') + '"'
+
+
+def _expand_terms(tokens: list[str]) -> list[str]:
+    terms: list[str] = []
+    seen: set[str] = set()
+
+    def add(term: str) -> None:
+        if term not in seen:
+            seen.add(term)
+            terms.append(term)
+
+    i = 0
+    while i < len(tokens):
+        matched_phrase = False
+        if i + 1 < len(tokens):
+            pair = f"{tokens[i]} {tokens[i + 1]}"
+            if pair in _PHRASE_SYNONYMS:
+                for variant in _PHRASE_SYNONYMS[pair]:
+                    add(variant)
+                i += 2
+                matched_phrase = True
+        if matched_phrase:
+            continue
+        token = tokens[i]
+        for variant in _TOKEN_SYNONYMS.get(token, (token,)):
+            add(variant)
+        i += 1
+    return terms
 
 
 def build_match_query(query: str) -> str | None:
@@ -12,12 +73,7 @@ def build_match_query(query: str) -> str | None:
     tokens = tokenize(query)
     if not tokens:
         return None
-    quoted: list[str] = []
-    for token in tokens:
-        if token in quoted:
-            continue
-        quoted.append('"' + token.replace('"', '""') + '"')
-    return " OR ".join(quoted)
+    return " OR ".join(_quote(term) for term in _expand_terms(tokens))
 
 
 def search(
