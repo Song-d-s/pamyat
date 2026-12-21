@@ -278,6 +278,10 @@ def export_cmd(
         Optional[Path],
         typer.Option("--output", "-o", help="Write export to this file instead of stdout."),
     ] = None,
+    platform: Annotated[
+        Optional[str],
+        typer.Option("--platform", help="Platform to export: whatsapp or telegram."),
+    ] = None,
 ) -> None:
     """Export a local chat to stdout (or a file with --output) in chronological order."""
     chat = chat.strip()
@@ -285,12 +289,22 @@ def export_cmd(
         typer.echo("Error: Chat name must not be empty.", err=True)
         raise typer.Exit(code=1)
 
+    chosen_platform: Optional[str] = None
+    if platform is not None:
+        chosen_platform = platform.strip().lower()
+        if chosen_platform not in PLATFORMS:
+            choices = ", ".join(PLATFORMS)
+            typer.echo(f"Error: Unknown platform '{platform}'. Choices: {choices}.", err=True)
+            raise typer.Exit(code=1)
+
     settings = _settings(ctx)
     conn = connect(settings.db_path)
     try:
         rows = iter_messages(conn, chat_id=chat)
     finally:
         conn.close()
+    if chosen_platform is not None:
+        rows = [row for row in rows if row["platform"] == chosen_platform]
     if not rows:
         typer.echo("Error: No messages found for that chat. Run pamyat chats for names.", err=True)
         raise typer.Exit(code=1)
