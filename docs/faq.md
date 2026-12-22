@@ -31,6 +31,19 @@ pamyat import general.json
 
 Messages with empty content (attachments or embeds only) and system events are skipped.
 
+### How do I export from Signal?
+
+Use Signal Desktop: open the chat → menu → "Export chat" to save the conversation as a
+`.txt` file. Then run:
+
+```bash
+pamyat import signal-chat.txt
+```
+
+Each line starts with `[YYYY-MM-DD, HH:MM:SS] Sender: text`, and this is detected
+automatically. System lines without a sender are skipped, and following lines are joined
+to the previous message.
+
 ### Why does search not find a word with a different form?
 
 The FTS index normalizes diacritics and common letter variants (أ/ا، ى/ي، ة/ه) and expands

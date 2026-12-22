@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pamyat"
 version = "0.2.1"
-description = "Память — local-first search and summaries for WhatsApp, Telegram, and Discord chats"
+description = "Память — local-first search and summaries for WhatsApp, Telegram, Discord, and Signal chats"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -17,6 +17,7 @@ keywords = [
     "whatsapp",
     "telegram",
     "discord",
+    "signal",
     "semantic-search",
     "sqlite-vec",
     "ollama",

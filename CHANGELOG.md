@@ -3,9 +3,10 @@
 ## Unreleased
 
 - New Discord importer for DiscordChatExporter JSON exports, auto-detected on import and with `--platform discord` (#1, thanks @k9ddo).
+- New Signal importer for Signal Desktop `.txt` exports, auto-detected on import and with `--platform signal` (#2, thanks @k9ddo).
 - Keyword search expands common Arabic dialect words and phrases, for example "ابغى" → "أريد" and "وش صار" → "ماذا حدث" (#3, thanks @k9ddo).
-- `pamyat export` accepts `--platform whatsapp|telegram|discord` to choose a chat when the same name exists on more than one platform (#7, thanks @k9ddo).
-- README, FAQ, architecture notes, and CLI help updated for Discord and dialect search.
+- `pamyat export` accepts `--platform whatsapp|telegram|discord|signal` to choose a chat when the same name exists on more than one platform (#7, thanks @k9ddo).
+- README, FAQ, architecture notes, and CLI help updated for Discord, Signal, and dialect search.
 
 ## 0.2.1 - 2026-12-21
 
