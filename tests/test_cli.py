@@ -144,7 +144,7 @@ def test_cli_export_rejects_a_name_shared_by_two_platforms(tmp_path):
 
     bad = runner.invoke(
         app,
-        [*args, "export", "--chat", "Team", "--platform", "signal", "--format", "json"],
+        [*args, "export", "--chat", "Team", "--platform", "sms", "--format", "json"],
     )
     assert bad.exit_code == 1
     assert bad.stdout == ""

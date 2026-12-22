@@ -170,3 +170,27 @@ def test_discord_export(tmp_path):
     assert messages[1].sender == "ali"
     assert messages[1].timestamp == datetime(2024, 3, 1, 18, 31)
     assert messages[1].text == "Yes, Friday."
+
+
+def test_signal_export(tmp_path):
+    path = tmp_path / "signal.txt"
+    path.write_text(
+        "[2024-01-15, 09:29:00] Safety number changed\n"
+        "[2024-01-15, 09:30:00] Ahmed: صباح الخير\n"
+        "[2024-01-15, 09:31:00] You: صباح النور\n"
+        "[2024-01-15, 09:32:00] Ahmed: first line\n"
+        "second line\n",
+        encoding="utf-8",
+    )
+    assert detect_platform(path) == "signal"
+    messages = list(iter_messages(path))
+    assert len(messages) == 3
+    assert messages[0].platform == "signal"
+    assert messages[0].chat_id == "signal"
+    assert messages[0].sender == "Ahmed"
+    assert messages[0].timestamp == datetime(2024, 1, 15, 9, 30)
+    assert messages[0].text == "صباح الخير"
+    assert messages[2].text == "first line\nsecond line"
+    # Explicit --platform signal also works.
+    explicit = list(iter_messages(path, platform="signal"))
+    assert len(explicit) == 3

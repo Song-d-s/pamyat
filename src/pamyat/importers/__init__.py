@@ -8,6 +8,7 @@ from typing import Iterator
 from ..models import Message
 from .base import BaseImporter, detect_platform, read_text_auto
 from .discord import DiscordImporter
+from .signal import SignalImporter
 from .telegram import TelegramImporter
 from .whatsapp import WhatsAppImporter
 
@@ -15,6 +16,7 @@ _IMPORTERS: dict[str, BaseImporter] = {
     "whatsapp": WhatsAppImporter(),
     "telegram": TelegramImporter(),
     "discord": DiscordImporter(),
+    "signal": SignalImporter(),
 }
 
 PLATFORMS = tuple(_IMPORTERS)
@@ -40,6 +42,7 @@ __all__ = [
     "BaseImporter",
     "DiscordImporter",
     "PLATFORMS",
+    "SignalImporter",
     "TelegramImporter",
     "WhatsAppImporter",
     "detect_platform",
